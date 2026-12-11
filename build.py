@@ -42,7 +42,7 @@ def main():
         run(sys.executable, ROOT/'source_patch/apply_source_patch.py', SRC)
     elif counts != [1,1,1] or not header.exists() or header.read_bytes() != (ROOT/'source_patch/jart_remove_inline_comments.h').read_bytes():
         raise SystemExit('Partial or different source patch detected. Use a fresh checkout.')
-    run(sys.executable, '-m', 'pip', 'install', 'meson', 'ninja', 'cmake')
+    run(sys.executable, '-m', 'pip', 'install', 'meson', 'ninja', 'cmake==3.31.10')
     os.environ['PATH'] = sysconfig.get_path('scripts') + os.pathsep + os.environ.get('PATH', '')
     # Meson --vsenv locates an installed MSVC developer environment.
     meson = [sys.executable, '-m', 'mesonbuild.mesonmain']
