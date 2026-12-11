@@ -1,0 +1,38 @@
+name: Build Aegisub Jart (Windows x64)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Prepare packaging tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $tools = Join-Path $env:RUNNER_TEMP 'jart-tools'
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          Invoke-WebRequest 'https://github.com/mlocati/gettext-iconv-windows/releases/download/v0.21-v1.16/gettext0.21-iconv1.16-static-64.zip' -OutFile "$tools/gettext.zip"
+          Expand-Archive "$tools/gettext.zip" -DestinationPath "$tools/gettext"
+          "$tools/gettext/bin" | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+          Invoke-WebRequest 'https://github.com/leafo/moonscript/releases/download/win32-v0.5.0/moonscript-187bac54ee5a7450013e9c38e005a0e671b76f45.zip' -OutFile "$tools/moon.zip"
+          Expand-Archive "$tools/moon.zip" -DestinationPath "$tools/moon"
+          $moonc = Get-ChildItem "$tools/moon" -Filter moonc.exe -Recurse | Select-Object -First 1
+          if (-not $moonc) { throw 'moonc.exe not found' }
+          $moonc.Directory.FullName | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build patched application
+        run: python build.py --portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aegisub-Jart-Windows-x64
+          path: output/*
+          if-no-files-found: error
