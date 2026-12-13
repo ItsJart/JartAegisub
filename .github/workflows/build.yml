@@ -1,6 +1,11 @@
 name: Build Aegisub Jart (Windows x64)
 on:
   workflow_dispatch:
+    inputs:
+      portable:
+        description: "Also attempt full upstream portable packaging (optional)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -30,9 +35,26 @@ jobs:
           if (-not $moonc) { throw 'moonc.exe not found' }
           $moonc.Directory.FullName | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build patched application
-        run: python build.py --portable
+        run: python build.py
       - uses: actions/upload-artifact@v4
         with:
           name: Aegisub-Jart-Windows-x64
-          path: output/*
+          path: output/Aegisub_Jart_Edition.exe
           if-no-files-found: error
+      - name: Optional full portable packaging
+        if: ${{ inputs.portable }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python build.py --portable
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.portable }}
+        with:
+          name: Aegisub-Jart-Portable-Windows-x64
+          path: output/Aegisub_Jart_portable.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: Jart-build-diagnostics
+          path: Aegisub-v3.4.2/build-jart/meson-logs/
+          if-no-files-found: ignore
